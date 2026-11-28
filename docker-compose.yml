@@ -1,0 +1,16 @@
+# TrueNAS SCALE: Apps > Discover Apps > Custom App > Install via YAML, paste this,
+# and replace the two secrets (see README). The dataset path must exist first.
+services:
+  promo-studio:
+    build: .
+    image: promo-studio:latest
+    container_name: promo-studio
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PROMO_MASTER_KEY: "replace-with-npm-run-gen-key-output"
+      ADMIN_PASSWORD_HASH: "replace-with-npm-run-hash-password-output"
+      # SECURE_COOKIES: "false"   # only if you open it over plain http on the LAN
+    volumes:
+      - /mnt/tank/apps/promo-studio:/data

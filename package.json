@@ -1,0 +1,48 @@
+{
+  "name": "promo-studio",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc",
+    "hash-password": "tsx scripts/hash-password.ts",
+    "gen-key": "tsx scripts/gen-key.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/technicalmerritt/tm-marketing.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/technicalmerritt/tm-marketing/issues"
+  },
+  "homepage": "https://github.com/technicalmerritt/tm-marketing#readme",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@hono/node-server": "^2.1.11",
+    "@resvg/resvg-js": "^2.6.2",
+    "fast-xml-parser": "^5.12.1",
+    "hono": "^4.13.23",
+    "node-cron": "^4.6.0",
+    "satori": "^0.63.2",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/node-cron": "^3.0.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

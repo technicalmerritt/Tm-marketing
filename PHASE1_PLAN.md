@@ -1,6 +1,14 @@
 # Promo Studio: phase 1 plan (Drafts only)
 
-Status: **proposal, waiting for John's OK.** No application code has been written yet.
+Status: **approved and built** (28 Nov 2026). See README.md for setup. Changes from the original proposal are listed below.
+
+## Changes made while building
+
+- **Next.js became Hono** with server-rendered pages: less to run on TrueNAS, no build step.
+- **Drizzle and better-sqlite3 became Node's built-in SQLite** (`node:sqlite`) with plain SQL migrations: no native module to compile.
+- **Extra tables**: `syncro_products` and `target_products` snapshots (needed to spot new stock and price drops), and `job_runs`. `posts` also gained a `cta` column for the Google button.
+- **Defaults for the open questions**: public prices come from the Syncro retail price, with an optional markup rule. The Target watch list starts empty, so there are no Target posts until it's filled in. A text wordmark stands in until logo PNGs are uploaded.
+- **Model**: `claude-opus-5-5` at low effort with server-side refusal fallback, changeable in Settings.
 
 ## Starting point
 
