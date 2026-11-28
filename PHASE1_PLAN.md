@@ -118,7 +118,7 @@ Additions beyond the spec's six tables: `offers` and `hooks` (sources 4 and 5 ne
 3. **Collectors**
    - Syncro tickets: `GET /api/v1/tickets` filtered to Resolved status and updated in the last 7 days. Pulls subject, problem type, asset/device, resolution comment and created-to-resolved turnaround.
    - Syncro products: `GET /api/v1/products`, diffing against the last run for new items and price drops.
-   - Target Components feed: **need details**, see questions below.
+   - Target Components feed: see "Target Components XML collector" below.
    - Phone photo upload: a mobile page with camera capture, a caption and an optional link to a ticket.
 4. **Drafting job**: score items, pick 3–5 with the required mix, then one Claude API call per item that returns JSON with the Facebook, Instagram and Google variants, a headline of 6 words or fewer, the card template and any unsure flags. Then render the card PNG.
 5. **Approval queue**: mobile cards showing per-platform previews, the source link and the flags. Buttons for Approve, Edit, Regenerate (with a note) and Bin. Every edit or regenerate writes to `post_edits`. Drafts expire after 7 days.
@@ -126,9 +126,54 @@ Additions beyond the spec's six tables: `offers` and `hooks` (sources 4 and 5 ne
 
 Logging rule throughout: log ids and counts only, never summaries, bodies or customer fields.
 
+## Target Components XML collector
+
+Based on the Target XML Services User Manual v3.04 (October 2023).
+
+**How the service works**
+- `POST https://xml.targetcomponents.co.uk/tcxmlv3.asp` with an XML body: `<?xml version="1.0" encoding="UTF-8"?><tcrequest><account>…</account><securitycode>…</securitycode><action>…</action>…</tcrequest>`. All tag names are lower case.
+- Auth is the Target account code plus the XML security code Target emailed you. Both are stored encrypted in `settings` as `target_account` and `target_securitycode`.
+- Every response has `<result>`. Anything other than `OK` (`INVALID ACCOUNT`, `INVALID SECURITY CODE`, `DOCUMENT ERROR` and so on) stops the run and goes on the settings page as a warning.
+- There's no "changed since" option, so the app detects changes itself by diffing against its own snapshot.
+
+**What the collector does**
+1. **Daily snapshot**: `STOCKCHECKALL` returns every active product with `stockcode`, `manupartcode`, `weight`, `stock`, `price` and the delivery costs, but no descriptions. These go into a `target_products` snapshot table.
+2. **Diff against yesterday**: flag new codes, back-in-stock items (0 to more than 0) and cost drops of at least X%.
+3. **Enrich only the flagged items**: `STOCKSEARCH` with the stock code, keeping the exact `stockcode` match. That gives `description`, `extendeddescription` (HTML-encoded), `overview`, `manufacturer`, `category`, `ean`, `warrantydescription` and `imageurl`/`largeimageurl` (400x400, on pictureserver.co.uk). `STOCKCHECK` doesn't help here because it only returns the same small set of fields.
+4. **Optional watch list**: `STOCKCAT` for a few category codes you pick (e.g. laptops, SSDs) from `CATEGORIES`. It returns full product data in one call.
+5. Only items that pass a filter become `content_items` with `source_type = 'product'`: in stock, in a watched category or brand, and with a retail price known.
+
+**Two rules the manual makes necessary**
+- **`<price>` is your trade cost, ex VAT.** It must never appear in a post, a slide or an AI prompt. The public price comes from the Syncro product's retail price, or from a markup rule in settings, shown inc VAT. "Healthy margin" is the retail price minus the Target cost, and it stays internal.
+- **Read-only.** The collector only ever uses `STOCKCHECKALL`, `STOCKSEARCH`, `STOCKCAT`, `CATEGORIES` and `BRANDS`. `ORDER` and `ORDERSTATUS` aren't implemented, so the app can't create a basket by accident.
+
+**Extra migration**
+```sql
+CREATE TABLE target_products (
+  stockcode    TEXT PRIMARY KEY,
+  manupartcode TEXT,
+  description  TEXT,
+  manufacturer TEXT,
+  category     TEXT,
+  ean          TEXT,
+  image_url    TEXT,
+  stock        INTEGER,
+  cost_ex_vat  REAL,                      -- Target <price>; internal only
+  prev_stock   INTEGER,
+  prev_cost    REAL,
+  first_seen   TEXT NOT NULL,
+  last_seen    TEXT NOT NULL,
+  enriched_at  TEXT
+);
+```
+
+**Testing**: the XML parser and the diff logic are tested against fixture files built from the manual's examples, so tests don't need your live credentials. The server running the app needs outbound access to `xml.targetcomponents.co.uk` and `pictureserver.co.uk`. This dev container doesn't have it, so live calls get tested on the TrueNAS box.
+
+**Still need from you**: confirm XML services are active on your account (Target has to enable them), and tell me which categories or brands to watch.
+
 ## Questions before I start
 
 1. **A or B?** Standalone app here, or a module in the main business app (if so, which repo)?
-2. **Target Components feed**: is it a CSV/XML URL, an API, or something already imported into Syncro products?
+2. **Target Components**: XML services active on your account? Which categories or brands should it watch? Should the public price come from Syncro's retail price or from a markup rule?
 3. **Stack OK?** Next.js, SQLite and Docker on TrueNAS, or do you want this to match what the main app uses?
 4. **Logos**: can you add the logo SVGs (dark and light variants) to `assets/brand/`? The PNG will do until then.
